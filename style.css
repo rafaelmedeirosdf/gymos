@@ -252,6 +252,19 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-s
   max-width: 360px;
   text-align: center;
 }
+.desc-treino-timer {
+  font-family: var(--fd);
+  font-size: 18px; color: var(--txt3);
+  letter-spacing: .08em; margin-bottom: 14px;
+  text-align: center;
+  background: var(--sur2);
+  border: 1px solid var(--bor);
+  border-radius: 10px;
+  padding: 6px 16px;
+  display: inline-block;
+}
+.desc-treino-timer::before { content: '🏋️ '; }
+
 .desc-label {
   font-size: 13px; color: var(--txt3);
   font-weight: 600; letter-spacing: .08em;
@@ -517,6 +530,439 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-s
   font-size: 13px; color: var(--txt2); line-height: 1.55;
 }
 .deezer-tip span { font-size: 18px; flex-shrink: 0; }
+
+/* ═══ DEEZER LOGIN / PERFIL ══════════════════════════════════ */
+.deezer-login-wrap { margin-bottom: 8px; }
+.deezer-login-card {
+  background: linear-gradient(135deg, rgba(162,56,255,.15), rgba(112,0,232,.08));
+  border: 1px solid rgba(162,56,255,.3);
+  border-radius: var(--rl);
+  padding: 28px 20px;
+  text-align: center;
+}
+.deezer-login-icon  { font-size: 44px; margin-bottom: 12px; }
+.deezer-login-title { font-family: var(--fd); font-size: 22px; letter-spacing: .02em; margin-bottom: 8px; }
+.deezer-login-desc  { font-size: 13px; color: var(--txt2); line-height: 1.55; margin-bottom: 20px; }
+
+.btn-deezer-login {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg, #a238ff, #7000e8);
+  color: #fff; border: none; border-radius: var(--r);
+  padding: 13px 28px; font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: all .2s;
+}
+.btn-deezer-login:hover { opacity: .85; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(162,56,255,.4); }
+.btn-deezer-login:active { transform: scale(.97); }
+
+/* Perfil */
+.deezer-profile-wrap { margin-bottom: 16px; }
+.deezer-profile-card {
+  display: flex; align-items: center; gap: 12px;
+  background: linear-gradient(135deg, rgba(162,56,255,.12), rgba(112,0,232,.06));
+  border: 1px solid rgba(162,56,255,.25);
+  border-radius: var(--rl); padding: 14px 16px;
+}
+.deezer-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  object-fit: cover; border: 2px solid #a238ff;
+  background: rgba(162,56,255,.2); flex-shrink: 0;
+}
+.deezer-profile-info { flex: 1; }
+.deezer-profile-name { font-weight: 700; font-size: 15px; }
+.deezer-profile-sub  { font-size: 11px; color: #a238ff; margin-top: 2px; font-weight: 600; }
+.deezer-logout-btn {
+  background: transparent; border: 1px solid rgba(255,59,92,.3);
+  color: var(--red); border-radius: 20px;
+  padding: 6px 14px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all .2s; flex-shrink: 0;
+}
+.deezer-logout-btn:hover { background: var(--red-d); }
+
+/* Minhas playlists */
+.deezer-my-playlists { margin-bottom: 8px; }
+.deezer-my-header {
+  font-size: 13px; font-weight: 700; color: var(--txt2);
+  letter-spacing: .06em; text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.deezer-my-embed { border-radius: 12px; overflow: hidden; }
+.deezer-my-tip   { font-size: 12px; color: var(--txt3); margin-top: 8px; text-align: center; }
+
+/* ═══ DEEZER BUSCA ═══════════════════════════════════════════ */
+.deezer-search-box { margin-bottom: 20px; }
+.deezer-search-row {
+  display: flex; gap: 10px; align-items: center; margin-bottom: 10px;
+}
+.deezer-search-row .srch { margin-bottom: 0; flex: 1; }
+
+.deezer-search-tabs {
+  display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.deezer-stab {
+  padding: 6px 14px; border-radius: 20px;
+  background: var(--sur2); border: 1px solid var(--bor2);
+  color: var(--txt2); font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all .2s;
+}
+.deezer-stab.active {
+  background: linear-gradient(135deg, #a238ff, #7000e8);
+  border-color: transparent; color: #fff;
+}
+
+.deezer-search-results {
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 320px; overflow-y: auto;
+  background: var(--sur); border: 1px solid var(--bor);
+  border-radius: var(--rl); padding: 10px;
+}
+.deezer-loading, .deezer-no-results {
+  text-align: center; padding: 20px;
+  color: var(--txt3); font-size: 14px;
+}
+
+.deezer-result-card {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--sur2); border: 1px solid var(--bor);
+  border-radius: var(--r); padding: 10px 12px;
+  cursor: pointer; transition: all .2s;
+}
+.deezer-result-card:hover { border-color: rgba(162,56,255,.4); }
+.deezer-result-cover {
+  width: 44px; height: 44px; border-radius: 6px;
+  object-fit: cover; flex-shrink: 0;
+  background: rgba(162,56,255,.15);
+}
+.deezer-result-info { flex: 1; min-width: 0; }
+.deezer-result-title {
+  font-size: 13px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.deezer-result-sub { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+.deezer-result-play {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, #a238ff, #7000e8);
+  color: #fff; font-size: 13px; border: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all .2s; flex-shrink: 0;
+}
+.deezer-result-play:hover { transform: scale(1.1); }
+
+.deezer-search-wrap {
+  display: flex; gap: 10px; align-items: center; margin-bottom: 8px;
+}
+.deezer-search-wrap .srch { margin-bottom: 0; flex: 1; }
+
+/* ═══ YOUTUBE MUSIC ══════════════════════════════════════════ */
+.yt-badge {
+  background: linear-gradient(135deg, #ff0000, #cc0000);
+  color: #fff; font-size: 11px; font-weight: 700;
+  letter-spacing: .06em; border-radius: 20px; padding: 4px 12px;
+}
+
+/* Player */
+.yt-player-wrap {
+  background: var(--sur2); border: 1px solid var(--bor2);
+  border-radius: var(--rl); overflow: hidden;
+  margin-bottom: 16px; animation: sIn .3s var(--ease);
+}
+.yt-iframe-container iframe { display: block; }
+.yt-now-playing {
+  padding: 10px 14px; font-size: 13px; font-weight: 600;
+  color: var(--txt2); background: var(--sur2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Busca */
+.yt-search-box { margin-bottom: 20px; }
+.yt-search-row {
+  display: flex; gap: 10px; align-items: center; margin-bottom: 10px;
+}
+.yt-search-row .srch { margin-bottom: 0; flex: 1; }
+.yt-search-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.yt-stab {
+  padding: 6px 14px; border-radius: 20px;
+  background: var(--sur2); border: 1px solid var(--bor2);
+  color: var(--txt2); font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all .2s;
+}
+.yt-stab.active {
+  background: linear-gradient(135deg, #ff0000, #cc0000);
+  border-color: transparent; color: #fff;
+}
+
+/* Resultados */
+.yt-search-results {
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 320px; overflow-y: auto;
+  background: var(--sur); border: 1px solid var(--bor);
+  border-radius: var(--rl); padding: 10px;
+}
+.yt-loading, .yt-no-results {
+  text-align: center; padding: 20px; color: var(--txt3); font-size: 14px;
+}
+.yt-result-card {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--sur2); border: 1px solid var(--bor);
+  border-radius: var(--r); padding: 10px 12px;
+  cursor: pointer; transition: all .2s;
+}
+.yt-result-card:hover { border-color: rgba(255,0,0,.4); }
+.yt-result-cover {
+  width: 56px; height: 40px; border-radius: 6px;
+  object-fit: cover; flex-shrink: 0; background: rgba(255,0,0,.1);
+}
+.yt-result-info { flex: 1; min-width: 0; }
+.yt-result-title {
+  font-size: 13px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.yt-result-sub { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+.yt-result-play {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, #ff0000, #cc0000);
+  color: #fff; font-size: 13px; border: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all .2s; flex-shrink: 0;
+}
+.yt-result-play:hover { transform: scale(1.1); }
+
+/* Cole link */
+.yt-search-wrap {
+  display: flex; gap: 10px; align-items: center; margin-bottom: 8px;
+}
+.yt-search-wrap .srch { margin-bottom: 0; flex: 1; }
+.btn-yt-play {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #ff0000, #cc0000);
+  color: #fff; border: none; border-radius: var(--r);
+  padding: 10px 16px; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: all .2s; white-space: nowrap;
+}
+.btn-yt-play:hover { opacity: .85; transform: translateY(-1px); }
+.btn-yt-play:active { transform: scale(.97); }
+
+/* Seção título */
+.yt-section-title {
+  font-size: 13px; font-weight: 700; color: var(--txt2);
+  letter-spacing: .06em; text-transform: uppercase; margin-bottom: 12px;
+}
+
+/* Playlists preset */
+.yt-presets { display: flex; flex-direction: column; gap: 10px; }
+.yt-preset-card {
+  background: var(--sur); border: 1px solid var(--bor);
+  border-radius: var(--rl); padding: 14px 16px;
+  display: flex; align-items: center; gap: 14px;
+  cursor: pointer; transition: all .2s;
+}
+.yt-preset-card:hover { border-color: #ff0000; transform: translateX(3px); }
+.yt-preset-card:active { transform: scale(.98); }
+.yt-preset-cover {
+  width: 48px; height: 48px; border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255,0,0,.15), rgba(204,0,0,.08));
+  border: 1px solid rgba(255,0,0,.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; flex-shrink: 0;
+}
+.yt-preset-info { flex: 1; }
+.yt-preset-name { font-weight: 600; font-size: 14px; }
+.yt-preset-sub  { font-size: 12px; color: var(--txt3); margin-top: 2px; }
+.yt-preset-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, #ff0000, #cc0000);
+  color: #fff; font-size: 14px; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s; flex-shrink: 0;
+}
+.yt-preset-btn:hover { transform: scale(1.1); box-shadow: 0 4px 16px rgba(255,0,0,.4); }
+
+/* Links salvos */
+.yt-saved-list { display: flex; flex-direction: column; gap: 8px; }
+.yt-empty-saved {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 8px; padding: 24px; background: var(--sur);
+  border: 1px dashed var(--bor2); border-radius: var(--rl);
+  text-align: center; color: var(--txt3); font-size: 13px;
+}
+.yt-empty-saved span { font-size: 32px; }
+.yt-saved-card {
+  background: var(--sur); border: 1px solid var(--bor);
+  border-radius: var(--r); padding: 12px 14px;
+  display: flex; align-items: center; gap: 12px;
+  cursor: pointer; transition: all .2s;
+}
+.yt-saved-card:hover { border-color: rgba(255,0,0,.4); }
+.yt-saved-icon {
+  font-size: 22px; flex-shrink: 0; width: 40px; height: 40px;
+  background: rgba(255,0,0,.1); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+.yt-saved-info { flex: 1; min-width: 0; }
+.yt-saved-type { font-size: 11px; color: #ff0000; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.yt-saved-url  { font-size: 12px; color: var(--txt2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yt-saved-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.yt-saved-play {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: linear-gradient(135deg, #ff0000, #cc0000);
+  color: #fff; font-size: 12px; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: all .2s;
+}
+.yt-saved-play:hover { transform: scale(1.1); }
+.yt-saved-del {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--red-d); border: 1px solid rgba(255,59,92,.2);
+  color: var(--red); font-size: 12px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: all .2s;
+}
+.yt-saved-del:hover { background: var(--red); color: #fff; }
+
+/* Dica */
+.yt-tip {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: rgba(255,0,0,.06); border: 1px solid rgba(255,0,0,.15);
+  border-radius: var(--r); padding: 14px; margin-top: 16px;
+  font-size: 13px; color: var(--txt2); line-height: 1.55;
+}
+.yt-tip span { font-size: 18px; flex-shrink: 0; }
+
+/* ═══ DESCANSO — próximo exercício ══════════════════════════════ */
+.desc-proximo {
+  margin: 16px 0 0;
+  text-align: left;
+}
+.desc-proximo-label {
+  font-size: 11px; font-weight: 700; color: var(--txt3);
+  letter-spacing: .08em; text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.desc-proximo-card {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--sur2);
+  border: 1px solid var(--bor2);
+  border-radius: var(--rl);
+  padding: 12px;
+  animation: sIn .3s var(--ease);
+}
+.desc-proximo-img {
+  width: 60px; height: 60px;
+  border-radius: 10px; object-fit: cover;
+  flex-shrink: 0; background: var(--sur);
+  border: 1px solid var(--bor);
+}
+.desc-proximo-info { flex: 1; min-width: 0; }
+.desc-proximo-num {
+  font-family: var(--fd); font-size: 22px;
+  color: var(--acc); line-height: 1;
+}
+.desc-proximo-nome {
+  font-size: 14px; font-weight: 600;
+  margin-top: 2px; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.desc-proximo-meta {
+  font-size: 12px; color: var(--txt3); margin-top: 3px;
+}
+
+/* ═══ YOUTUBE PLAYER ACTIONS ════════════════════════════════ */
+.yt-player-actions {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--sur2);
+  border-top: 1px solid var(--bor);
+  border-radius: 0 0 12px 12px;
+  gap: 10px;
+}
+.yt-now-label {
+  font-size: 12px; color: var(--txt2); font-weight: 500;
+  flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.btn-yt-abrir {
+  flex-shrink: 0;
+  background: #ff0000;
+  color: #fff;
+  font-size: 11px; font-weight: 700;
+  text-decoration: none;
+  border-radius: 20px;
+  padding: 5px 12px;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.btn-yt-abrir:hover { background: #cc0000; }
+
+/* ═══ MODAL CALORIAS ════════════════════════════════════════ */
+.cal-header { text-align: center; margin-bottom: 20px; }
+.cal-fire { font-size: 52px; margin-bottom: 8px; animation: pls 1.5s ease-in-out infinite; }
+.cal-titulo { font-family: var(--fd); font-size: 32px; letter-spacing: .02em; }
+.cal-sub { font-size: 14px; color: var(--txt2); margin-top: 4px; }
+
+.cal-cards {
+  display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; margin-bottom: 16px;
+}
+.cal-card {
+  background: var(--sur2); border: 1px solid var(--bor2);
+  border-radius: var(--rl); padding: 16px 12px; text-align: center;
+}
+.cal-destaque {
+  background: linear-gradient(135deg, rgba(201,255,0,.15), rgba(201,255,0,.05));
+  border-color: rgba(201,255,0,.35);
+}
+.cal-valor {
+  font-family: var(--fd); font-size: 44px; line-height: 1;
+  color: var(--acc); letter-spacing: -.01em;
+}
+.cal-card:not(.cal-destaque) .cal-valor { font-size: 32px; color: var(--tea); }
+.cal-label { font-size: 12px; color: var(--txt3); margin-top: 6px; font-weight: 500; }
+
+.cal-detalhe {
+  background: var(--sur2); border: 1px solid var(--bor);
+  border-radius: var(--r); overflow: hidden; margin-bottom: 12px;
+}
+.cal-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 14px; border-bottom: 1px solid var(--bor);
+  font-size: 14px;
+}
+.cal-row:last-child { border-bottom: none; }
+.cal-row span { color: var(--txt2); }
+.cal-row strong { color: var(--acc); font-family: var(--fd); font-size: 18px; }
+
+.cal-equiv {
+  text-align: center; font-size: 13px; color: var(--txt3);
+  background: var(--sur2); border: 1px solid var(--bor);
+  border-radius: var(--r); padding: 12px; line-height: 1.5;
+}
+
+/* Pstats 4 colunas */
+.pstats { grid-template-columns: 1fr 1fr !important; }
+
+/* ═══ KCAL TEMPO REAL NA EXECUÇÃO ═══════════════════════════ */
+.ex-info-rt {
+  display: flex; flex-direction: column;
+  align-items: flex-end; gap: 4px; margin-left: auto; flex-shrink: 0;
+}
+.ex-timer {
+  margin-left: 0 !important;
+}
+.ex-kcal-rt {
+  display: flex; align-items: baseline; gap: 3px;
+  background: rgba(255,59,92,.12);
+  border: 1px solid rgba(255,59,92,.25);
+  border-radius: 10px; padding: 3px 10px;
+  transition: all .3s;
+}
+.ex-kcal-rt.kcal-pulse {
+  background: rgba(255,59,92,.25);
+  border-color: var(--red);
+  transform: scale(1.08);
+}
+#ex-kcal-val {
+  font-family: var(--fd); font-size: 20px;
+  color: var(--red); line-height: 1;
+}
+.ex-kcal-unit {
+  font-size: 10px; color: var(--red);
+  font-weight: 600; letter-spacing: .04em;
+}
 
 /* ═══ RESPONSIVO: celular pequeno, tablet e computador ═══════ */
 

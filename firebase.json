@@ -1,1 +1,1 @@
-{ "hosting": { "public": ".", "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.bak-*"] } }
+{ "hosting": { "target": "gymos-app", "public": ".", "ignore": ["firebase.json", "**/.*", "**/node_modules/**"] } }

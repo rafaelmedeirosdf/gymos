@@ -26,7 +26,108 @@ const S = {
   timerIv:null, timerS:0,
   mTipo:'A', mExs:{A:[],B:[],C:[]}, mIds:{A:null,B:null,C:null},
   apAtual:null, editExIdx:null, activeTab:'treino',
+  wakeLock: null,   // Wake Lock para manter tela ativa durante treino
+  timerStart: null, // momento de início do treino (Date.now())
 };
+
+// ── WAKE LOCK (tela sempre ativa durante treino) ──────────────
+// Usa Wake Lock API + vídeo silencioso como fallback (iOS/navegadores antigos)
+let _noSleepVideo = null;
+
+function criarNoSleepVideo() {
+  const v = document.createElement('video');
+  v.setAttribute('playsinline', '');
+  v.muted = true; v.loop = true;
+  v.style.cssText = 'position:fixed;top:-1px;left:-1px;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1';
+  // Vídeo MP4 mínimo em base64 (1 frame, 1x1 pixel)
+  v.src = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28ybXA0MQAAAAhmcmVlAAAApW1kYXQAAAGzBgX///+b3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE1MiByMjg1NCBlOWE1OTAzIC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAxNyAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTEgcmVmPTMgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MzoweDExMyBtZT1oZXggc3VibWU9NyBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MSA4eDhkY3Q9MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTMgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0zIGJfcHlyYW1pZD0yIGJfYWRhcHQ9MSBiX2JpYXM9MCBkaXJlY3Q9MSB3ZWlnaHRiPTEgb3Blbl9nb3A9MCB3ZWlnaHRwPTIga2V5aW50PTI1MCBrZXlpbnRfbWluPTI1IHNjZW5lY3V0PTQwIGludHJhX3JlZnJlc2g9MCByY19sb29rYWhlYWQ9NDAgcmM9Y3JmIG1idHJlZT0xIGNyZj0yMy4wIHFjb21wPTAuNjAgcXBtaW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4wMACAAAAAmWWIhAAz//727L4FNf2f0JcRLMXaSnA+KqSAgHc0wAAAAwAAAwAAFgn0I7DkqgN3QAAAAwAAAwAAAwAAAwADAAAAAwAAAwAAAwAAAwAAAwAABAAAAwAAAwAAAwAAAwAKAAAAAwAAAwAAAwAAAwAAAwAABAAAAwAAAwAAAwAAAwAABQAAAAMAAAMAAAMAAA==';
+  document.body.appendChild(v);
+  return v;
+}
+
+async function ativarWakeLock() {
+  // Método 1: Wake Lock API (Chrome/Edge Android — mais confiável)
+  if ('wakeLock' in navigator) {
+    try {
+      if (S.wakeLock) { try { await S.wakeLock.release(); } catch(e) {} S.wakeLock = null; }
+      S.wakeLock = await navigator.wakeLock.request('screen');
+      // Reativa automaticamente se o sistema liberar (ex: chamada recebida)
+      S.wakeLock.addEventListener('release', async () => {
+        if (S.timerIv !== null && document.visibilityState === 'visible') {
+          try { S.wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+        }
+      });
+      return; // Wake Lock API funcionou, não precisa do vídeo
+    } catch(e) {
+      console.warn('Wake Lock API falhou, usando vídeo:', e.message);
+    }
+  }
+  // Método 2: vídeo silencioso em loop (iOS Safari e navegadores sem Wake Lock API)
+  if (!_noSleepVideo) _noSleepVideo = criarNoSleepVideo();
+  _noSleepVideo.play().catch(() => {});
+}
+
+async function liberarWakeLock() {
+  if (S.wakeLock) { try { await S.wakeLock.release(); } catch(e) {} S.wakeLock = null; }
+  if (_noSleepVideo) { _noSleepVideo.pause(); }
+}
+
+// Quando a tela volta (após apagar ou trocar de aba)
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible') {
+    // Atualiza timer imediatamente com tempo real decorrido
+    if (S.timerStart !== null) {
+      const elapsed = Math.floor((Date.now() - S.timerStart) / 1000);
+      S.timerS = elapsed;
+      const m = String(Math.floor(elapsed / 60)).padStart(2,'0');
+      const s = String(elapsed % 60).padStart(2,'0');
+      const el = $('ex-timer'); if (el) el.textContent = `${m}:${s}`;
+      const dt = document.getElementById('desc-treino-timer'); if (dt) dt.textContent = `${m}:${s}`;
+    }
+    // Reativa wake lock se ainda estiver em treino
+    if (S.timerIv !== null) await ativarWakeLock();
+  }
+});
+
+// ── ÁUDIO (Speech Synthesis + sons) ─────────────────────────
+// Fala um texto em português usando a voz do dispositivo
+function falar(texto, rate = 1.0) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel(); // cancela fala anterior
+  const utt = new SpeechSynthesisUtterance(texto);
+  utt.lang  = 'pt-BR';
+  utt.rate  = rate;
+  utt.pitch = 1;
+  utt.volume= 1;
+  // Tenta usar voz em português se disponível
+  const vozes = window.speechSynthesis.getVoices();
+  const vozPT = vozes.find(v => v.lang.startsWith('pt')) || null;
+  if (vozPT) utt.voice = vozPT;
+  window.speechSynthesis.speak(utt);
+}
+
+// Beep simples usando Web Audio API
+function beep(freq = 880, dur = 0.15, vol = 0.4) {
+  try {
+    const ctx  = new (window.AudioContext || window.webkitAudioContext)();
+    const osc  = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = freq;
+    osc.type            = 'sine';
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + dur);
+    setTimeout(() => ctx.close(), (dur + 0.1) * 1000);
+  } catch(e) {}
+}
+
+// Beep duplo — sinaliza fim do descanso
+function beepFim() {
+  beep(880, 0.15, 0.5);
+  setTimeout(() => beep(1100, 0.25, 0.6), 200);
+}
 
 // ── DOM ──────────────────────────────────────────────────────
 const $  = id => document.getElementById(id);
@@ -108,11 +209,36 @@ function doUpload(file, uid, barId, pctId, progId) {
   });
 }
 
+// Pré-carregar as vozes do dispositivo (pode demorar no primeiro acesso)
+if (window.speechSynthesis) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.addEventListener('voiceschanged', () => {
+    window.speechSynthesis.getVoices(); // força carregamento
+  });
+}
+
 // ── AUTH ─────────────────────────────────────────────────────
 $('btn-login').addEventListener('click', async () => {
   try { showL(); await signInWithPopup(auth, new GoogleAuthProvider()); }
   catch(e) { hideL(); toast('Erro login: ' + e.message, 'e'); }
 });
+
+// ── PERFIL FÍSICO ────────────────────────────────────────────
+$('btn-salvar-perfil').addEventListener('click', () => {
+  const peso  = parseFloat($('inp-peso').value);
+  const sexo  = $('inp-sexo').value;
+  const idade = parseInt($('inp-idade').value);
+  if (!peso || peso < 30) { toast('Digite um peso válido.', 'e'); return; }
+  localStorage.setItem(PERFIL_KEY, JSON.stringify({ peso, sexo, idade }));
+  toast('✅ Dados salvos! Calorias serão calculadas nos próximos treinos.');
+});
+
+function carregarPerfil() {
+  const p = getPerfil();
+  if (p.peso)  { const el = $('inp-peso');  if (el) el.value = p.peso; }
+  if (p.sexo)  { const el = $('inp-sexo');  if (el) el.value = p.sexo; }
+  if (p.idade) { const el = $('inp-idade'); if (el) el.value = p.idade; }
+}
 
 $('btn-logout').addEventListener('click', async () => {
   try {
@@ -196,8 +322,20 @@ async function restoreLastTab() {
   $$('.ni').forEach(b => b.classList.toggle('active', b.dataset.tab === lastTab));
 
   if (lastTab === 'treino') {
+    // Verifica se havia treino em andamento
+    const treinoSalvo = sessionStorage.getItem(TREINO_KEY);
+    if (treinoSalvo && S.checkinOk) {
+      const restaurado = await restaurarEstadoTreino();
+      if (restaurado) return;
+    }
     show(S.checkinOk ? 'sel' : 'checkin');
   } else if (lastTab === 'montar') {
+    // Mesmo em outra aba, verifica se há treino ativo para restaurar
+    const treinoSalvo2 = sessionStorage.getItem(TREINO_KEY);
+    if (treinoSalvo2 && S.checkinOk) {
+      const restaurado2 = await restaurarEstadoTreino();
+      if (restaurado2) return;
+    }
     show('montar'); await carregaMontar();
   } else if (lastTab === 'aparelhos') {
     show('ap'); await carregaAps();
@@ -396,16 +534,63 @@ async function selTreino(tipo) {
 }
 
 // ── EXECUÇÃO ─────────────────────────────────────────────────
-function startTimer() {
-  S.timerS = 0; clearInterval(S.timerIv);
-  S.timerIv = setInterval(() => {
-    S.timerS++;
-    const m = String(Math.floor(S.timerS / 60)).padStart(2,'0');
-    const s = String(S.timerS % 60).padStart(2,'0');
-    const el = $('ex-timer'); if (el) el.textContent = `${m}:${s}`;
-  }, 1000);
+function atualizarKcalRealtime(elapsedSecs) {
+  const perfil = getPerfil();
+  if (!perfil.peso) return;
+
+  const minTreino  = elapsedSecs / 60;
+  const minCardio  = parseFloat($('crd-min')?.value) || 0;
+  const tipoCardio = $('crd-ap')?.value || 'esteira';
+  const numExs     = S.treinoAtual?.exercicios?.length || 0;
+
+  const cals = calcularCalorias(perfil.peso, minTreino, minCardio, tipoCardio, numExs);
+  if (!cals) return;
+
+  const el = $('ex-kcal-val');
+  if (!el) return;
+
+  const anterior = parseInt(el.textContent) || 0;
+  el.textContent = cals.total;
+
+  // Animação quando aumenta
+  if (cals.total > anterior) {
+    const wrap = $('ex-kcal-rt');
+    if (wrap) {
+      wrap.classList.add('kcal-pulse');
+      setTimeout(() => wrap.classList.remove('kcal-pulse'), 600);
+    }
+  }
 }
-function stopTimer() { clearInterval(S.timerIv); }
+
+function startTimer() {
+  S.timerS    = 0;
+  S.timerStart = Date.now(); // salva o momento exato de início
+  clearInterval(S.timerIv);
+
+  S.timerIv = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - S.timerStart) / 1000);
+    S.timerS = elapsed;
+    const m = String(Math.floor(elapsed / 60)).padStart(2,'0');
+    const s = String(elapsed % 60).padStart(2,'0');
+    const el = $('ex-timer'); if (el) el.textContent = `${m}:${s}`;
+    const dt = document.getElementById('desc-treino-timer'); if (dt) dt.textContent = `${m}:${s}`;
+
+    // Atualiza calorias em tempo real a cada 5 segundos
+    if (elapsed % 5 === 0) {
+      atualizarKcalRealtime(elapsed);
+      salvarEstadoTreino();
+    }
+  }, 1000);
+
+  ativarWakeLock(); // Tenta manter tela ativa
+}
+
+function stopTimer() {
+  clearInterval(S.timerIv);
+  S.timerIv    = null;
+  S.timerStart = null;
+  liberarWakeLock();
+}
 
 function renderExec() {
   $('ex-tit').textContent = `Treino ${S.tipoSel}`;
@@ -460,15 +645,19 @@ function renderExec() {
         btn.textContent = '✓ ' + btn.textContent.replace('✓ ', '');
         S.seriesDone[i] = (S.seriesDone[i] || 0) + 1;
         const total = ex.series_meta || 3;
-        // Marca exercício como concluído
-        if (S.seriesDone[i] >= total) {
-          card.classList.add('ex-concluido');
-        }
+        if (S.seriesDone[i] >= total) { card.classList.add('ex-concluido'); }
+        salvarEstadoTreino(); // salva imediatamente ao marcar série
         // Inicia descanso de 45 segundos (exceto na última série do último exercício)
         const isLastEx    = i === exs.length - 1;
         const isLastSerie = S.seriesDone[i] >= total;
         if (!(isLastEx && isLastSerie)) {
-          iniciarDescanso(isLastSerie ? 60 : 45);
+          // Passa o próximo exercício: se for última série, mostra o próximo aparelho
+          const proximoEx = isLastSerie ? (exs[i + 1] || null) : null;
+          iniciarDescanso(isLastSerie ? 60 : 45, proximoEx);
+          // Fala o nome do próximo exercício ao entrar no descanso entre exercícios
+          if (proximoEx) {
+            setTimeout(() => falar('Próximo: ' + proximoEx.nome, 1.0), 800);
+          }
         }
       });
     });
@@ -477,22 +666,49 @@ function renderExec() {
       card.querySelector('.ex-thumb').addEventListener('click', () => abreVideo(ex.video_url, ex.nome));
       card.querySelector('.ex-vbadge')?.addEventListener('click', () => abreVideo(ex.video_url, ex.nome));
     }
+    // Salva ao alterar carga ou reps
+    card.querySelector('.inp-carga')?.addEventListener('change', salvarEstadoTreino);
+    card.querySelector('.inp-reps')?.addEventListener('change',  salvarEstadoTreino);
     list.appendChild(card);
   });
 }
 
 // ── DESCANSO ─────────────────────────────────────────────────
 let descansoIv = null;
-function iniciarDescanso(segundos) {
+function iniciarDescanso(segundos, proximoEx) {
   clearInterval(descansoIv);
   const overlay = document.createElement('div');
   overlay.id = 'descanso-overlay';
+  const tAtual = $('ex-timer') ? $('ex-timer').textContent : '00:00';
+
+  // Bloco do próximo exercício (se houver)
+  let proximoHtml = '';
+  if (proximoEx) {
+    const thumb = proximoEx.url_foto || (proximoEx.video_url
+      ? `https://img.youtube.com/vi/${ytId(proximoEx.video_url)||''}/hqdefault.jpg`
+      : FB);
+    proximoHtml = `
+      <div class="desc-proximo">
+        <div class="desc-proximo-label">📌 Próximo exercício</div>
+        <div class="desc-proximo-card">
+          <img class="desc-proximo-thumb" src="${thumb}" alt="${proximoEx.nome}" onerror="this.style.display='none'">
+          <div class="desc-proximo-info">
+            <div class="desc-proximo-num">#${numAp(proximoEx.numero_aparelho)}</div>
+            <div class="desc-proximo-nome">${proximoEx.nome}</div>
+            <div class="desc-proximo-meta">${proximoEx.series_meta||3} séries × ${proximoEx.reps_meta||12} reps</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
   overlay.innerHTML = `
     <div class="desc-box">
+      <div class="desc-treino-timer" id="desc-treino-timer">${tAtual}</div>
       <div class="desc-label">⏱️ Descanso</div>
       <div class="desc-timer" id="desc-num">${segundos}</div>
-      <div class="desc-sub">Próxima série em breve...</div>
+      <div class="desc-sub">${proximoEx ? 'Prepare-se para o próximo!' : 'Próxima série em breve...'}</div>
       <div class="desc-progress"><div class="desc-progress-fill" id="desc-fill" style="width:100%"></div></div>
+      ${proximoHtml}
       <button class="desc-skip" id="desc-skip">Pular descanso →</button>
     </div>`;
   document.body.appendChild(overlay);
@@ -505,9 +721,22 @@ function iniciarDescanso(segundos) {
     remaining--;
     const numEl  = document.getElementById('desc-num');
     const fillEl = document.getElementById('desc-fill');
+    const trTimer = document.getElementById('desc-treino-timer');
     if (numEl)  numEl.textContent = remaining;
     if (fillEl) fillEl.style.width = ((remaining / total) * 100) + '%';
-    if (remaining <= 0) { finalizarDescanso(); }
+    if (trTimer && $('ex-timer')) trTimer.textContent = $('ex-timer').textContent;
+
+    // Contagem regressiva por voz nos últimos 5 segundos
+    if (remaining > 0 && remaining <= 5) {
+      falar(String(remaining), 1.2);
+    }
+
+    // Fim do descanso: beep duplo + fala
+    if (remaining <= 0) {
+      beepFim();
+      setTimeout(() => falar('Próxima série!', 1.1), 300);
+      finalizarDescanso();
+    }
   }, 1000);
 
   document.getElementById('desc-skip')?.addEventListener('click', finalizarDescanso);
@@ -549,10 +778,18 @@ function setupCardioCronometro() {
       if (numEl) numEl.textContent = `${m}:${s}`;
       const pct = document.getElementById('cardio-prog-fill');
       if (pct) pct.style.width = ((remaining / (mins * 60)) * 100) + '%';
+
+      // Últimos 5 segundos do cardio: contagem por voz
+      if (remaining > 0 && remaining <= 5) {
+        falar(String(remaining), 1.2);
+      }
+
       if (remaining <= 0) {
         clearInterval(cardioIv);
         if (display) display.style.display = 'none';
         btn.textContent = '▶ Iniciar';
+        beepFim();
+        setTimeout(() => falar('Cardio concluído! Bom trabalho!', 1.0), 300);
         toast('✅ Cardio concluído! Bom trabalho! 💪');
         btn.onclick = null; setupCardioCronometro();
       }
@@ -573,14 +810,18 @@ function abreVideo(url, nome) {
       <button id="xvid" style="width:32px;height:32px;border-radius:50%;background:var(--sur2);border:1px solid var(--bor2);color:var(--txt2);font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer">✕</button>
     </div>
     <div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:10px">
-      <iframe src="https://www.youtube.com/embed/${vid}?autoplay=1" style="position:absolute;top:0;left:0;width:100%;height:100%;border:none" allowfullscreen allow="autoplay"></iframe>
+      <iframe src="https://www.youtube.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1" style="position:absolute;top:0;left:0;width:100%;height:100%;border:none" allowfullscreen allow="autoplay"></iframe>
     </div></div>`;
   document.body.appendChild(ov);
   ov.querySelector('#xvid').addEventListener('click', () => ov.remove());
   ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
 }
 
-$('btn-voltar').addEventListener('click', () => { stopTimer(); S.activeTab = 'treino'; show('sel'); });
+$('btn-voltar').addEventListener('click', () => {
+  if (confirm('Sair do treino? O progresso será perdido.')) {
+    stopTimer(); limparEstadoTreino(); S.activeTab = 'treino'; show('sel');
+  }
+});
 
 $('btn-fin').addEventListener('click', async () => {
   stopTimer();
@@ -597,9 +838,39 @@ $('btn-fin').addEventListener('click', async () => {
     await updateDoc(doc(db, 'usuarios', uid), { contador_treinos: increment(1) });
     S.ud.contador_treinos = (S.ud.contador_treinos ?? 0) + 1;
     atualizaStats();
+    falar('Treino finalizado! Parabéns!', 1.0);
+    limparEstadoTreino();
     toast('🎉 Treino salvo!');
-    if (S.ud.contador_treinos >= 30) setTimeout(showModal30, 900);
-    else setTimeout(() => { S.activeTab = 'treino'; show('checkin'); }, 1400);
+
+    // Calcular e mostrar calorias queimadas
+    const perfil     = getPerfil();
+    const minTreino  = Math.max(1, Math.round(S.timerS / 60));
+    const minCardio  = parseInt($('crd-min')?.value) || 0;
+    const tipoCardio = $('crd-ap')?.value || 'esteira';
+    const numExs     = S.treinoAtual?.exercicios?.length || 0;
+    const cals       = perfil.peso ? calcularCalorias(perfil.peso, minTreino, minCardio, tipoCardio, numExs) : null;
+
+    if (cals) {
+      const mm = String(Math.floor(minTreino / 60)).padStart(2,'0');
+      const ss = String(minTreino % 60).padStart(2,'0');
+
+      const elKcal  = $('cal-kcal');  if (elKcal)  elKcal.textContent  = cals.total;
+      const elTempo = $('cal-tempo'); if (elTempo) elTempo.textContent = mm + ':' + ss;
+      const det = $('cal-detalhe');
+      if (det) det.innerHTML =
+        '<div class="cal-row"><span>🏋️ Musculação</span><strong>' + cals.kcalForca + ' kcal</strong></div>' +
+        (minCardio > 0 ? '<div class="cal-row"><span>❤️ Cardio (' + minCardio + 'min)</span><strong>' + cals.kcalCardio + ' kcal</strong></div>' : '');
+      const elEquiv = $('cal-equiv'); if (elEquiv) elEquiv.textContent = equivCalorias(cals.total);
+
+      const mCal = $('m-calorias');
+      if (mCal) mCal.classList.remove('hidden');
+
+    } else {
+      // Sem perfil cadastrado — avisa e redireciona
+      if (!perfil.peso) toast('💡 Cadastre seu peso no Perfil para ver as calorias!', 'i');
+      if (S.ud.contador_treinos >= 30) setTimeout(showModal30, 900);
+      else setTimeout(() => { S.activeTab = 'treino'; show('checkin'); }, 1400);
+    }
   } catch(e) { toast('Erro: ' + e.message, 'e'); alert('Erro:\n' + e.message); }
   hideL();
 });
@@ -835,7 +1106,7 @@ function abreModalAp(ap) {
     const vid = ytId(ap.video_url);
     if (vid) {
       ph.classList.add('hidden'); yt.classList.remove('hidden');
-      yt.innerHTML = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden"><iframe src="https://www.youtube.com/embed/${vid}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:none" allowfullscreen></iframe></div>`;
+      yt.innerHTML = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden"><iframe src="https://www.youtube.com/embed/${vid}?rel=0&modestbranding=1" style="position:absolute;top:0;left:0;width:100%;height:100%;border:none" allowfullscreen></iframe></div>`;
     }
   }
   $('m-ap').classList.remove('hidden');
@@ -919,6 +1190,13 @@ $('btn-del-ap').addEventListener('click', async () => {
     toast('Aparelho excluído.', 'i'); await carregaAps();
   } catch(e) { toast('Erro: ' + e.message, 'e'); }
   hideL();
+});
+
+// Fechar modal calorias
+$('btn-fechar-calorias').addEventListener('click', () => {
+  $('m-calorias').classList.add('hidden');
+  if (S.ud.contador_treinos >= 30) showModal30();
+  else { S.activeTab = 'treino'; show('checkin'); }
 });
 
 // ── RELATÓRIO ────────────────────────────────────────────────
@@ -1180,155 +1458,429 @@ function abreEditHistorico(h, cardEl) {
   });
 }
 
-// ── DEEZER ───────────────────────────────────────────────────
-const DEEZER_SAVED_KEY = 'gymos_deezer_saved';
-
-function initDeezer() {
-  renderDeezerSaved();
-  setupDeezerEvents();
+// ── PERSISTÊNCIA DO TREINO ───────────────────────────────────
+function salvarEstadoTreino() {
+  if (!S.tipoSel || !S.treinoAtual) return;
+  const estado = {
+    tipoSel:      S.tipoSel,
+    treinoAtual:  S.treinoAtual,
+    timerStart:   S.timerStart,
+    timerS:       S.timerS,
+    seriesDone:   S.seriesDone || {},
+    cargas:       {},
+    reps:         {},
+    cardioAp:     $('crd-ap')?.value || '',
+    cardioMin:    $('crd-min')?.value || '',
+  };
+  // Salva cargas e reps preenchidas
+  document.querySelectorAll('.exc').forEach(card => {
+    const idx   = card.dataset.index;
+    const carga = card.querySelector('.inp-carga')?.value;
+    const rep   = card.querySelector('.inp-reps')?.value;
+    if (carga) estado.cargas[idx] = carga;
+    if (rep)   estado.reps[idx]   = rep;
+  });
+  sessionStorage.setItem(TREINO_KEY, JSON.stringify(estado));
 }
 
-let deezerEventsSetup = false;
-function setupDeezerEvents() {
-  if (deezerEventsSetup) return;
-  deezerEventsSetup = true;
+function limparEstadoTreino() {
+  sessionStorage.removeItem(TREINO_KEY);
+}
 
-  // Botão tocar link digitado
-  $('btn-deezer-play').addEventListener('click', () => {
-    const url = $('deezer-url-input').value.trim();
-    if (!url) { toast('Cole um link do Deezer.', 'e'); return; }
-    tocarDeezer(url, true);
+async function restaurarEstadoTreino() {
+  const raw = sessionStorage.getItem(TREINO_KEY);
+  if (!raw) return false;
+  try {
+    const estado = JSON.parse(raw);
+    if (!estado.tipoSel || !estado.treinoAtual) return false;
+
+    S.tipoSel     = estado.tipoSel;
+    S.treinoAtual = estado.treinoAtual;
+    S.timerStart  = estado.timerStart;
+    S.seriesDone  = estado.seriesDone || {};
+
+    // Renderiza a tela de execução
+    renderExec();
+
+    // Restaura cardio
+    if (estado.cardioAp) { const el = $('crd-ap'); if (el) el.value = estado.cardioAp; }
+    if (estado.cardioMin) { const el = $('crd-min'); if (el) el.value = estado.cardioMin; }
+
+    // Restaura cargas, reps e séries concluídas
+    document.querySelectorAll('.exc').forEach(card => {
+      const idx = card.dataset.index;
+      if (estado.cargas[idx]) { const el = card.querySelector('.inp-carga'); if (el) el.value = estado.cargas[idx]; }
+      if (estado.reps[idx])   { const el = card.querySelector('.inp-reps');  if (el) el.value = estado.reps[idx]; }
+
+      // Restaura botões de série marcados
+      const done = estado.seriesDone[idx] || 0;
+      card.querySelectorAll('.serie-btn').forEach((btn, si) => {
+        if (si < done) {
+          btn.classList.add('done');
+          btn.textContent = '✓ Série ' + (si + 1);
+        }
+      });
+      // Marca card como concluído se todas as séries foram feitas
+      const ex = S.treinoAtual.exercicios[parseInt(idx)];
+      if (ex && done >= (ex.series_meta || 3)) card.classList.add('ex-concluido');
+    });
+
+    // Retoma o cronômetro do ponto certo
+    if (S.timerStart) {
+      const elapsed = Math.floor((Date.now() - S.timerStart) / 1000);
+      S.timerS = elapsed;
+      const m = String(Math.floor(elapsed / 60)).padStart(2,'0');
+      const s = String(elapsed % 60).padStart(2,'0');
+      const el = $('ex-timer'); if (el) el.textContent = `${m}:${s}`;
+      // Reinicia o interval
+      clearInterval(S.timerIv);
+      S.timerIv = setInterval(() => {
+        const e2 = Math.floor((Date.now() - S.timerStart) / 1000);
+        S.timerS = e2;
+        const mm = String(Math.floor(e2 / 60)).padStart(2,'0');
+        const ss = String(e2 % 60).padStart(2,'0');
+        const el2 = $('ex-timer'); if (el2) el2.textContent = `${mm}:${ss}`;
+        const dt  = document.getElementById('desc-treino-timer'); if (dt) dt.textContent = `${mm}:${ss}`;
+      }, 1000);
+      await ativarWakeLock();
+    }
+
+    S.activeTab = 'treino';
+    show('exec');
+    toast('🔄 Treino restaurado! Continue de onde parou.', 'i');
+    return true;
+  } catch(e) {
+    console.error('Erro ao restaurar treino:', e);
+    limparEstadoTreino();
+    return false;
+  }
+}
+
+// ── YOUTUBE MUSIC ────────────────────────────────────────────
+const YT_SAVED_KEY    = 'gymos_yt_saved';
+const TREINO_KEY      = 'gymos_treino_ativo';
+const PERFIL_KEY      = 'gymos_perfil_fisico';
+
+// ── TABELA MET (Equivalente Metabólico) ──────────────────────
+// MET = kcal queimadas por kg por hora
+// Fonte: Compendium of Physical Activities (Ainsworth et al.)
+const METS = {
+  // Musculação
+  forca_leve:    3.0,  // musculação leve / iniciante
+  forca_moderado:4.0,  // musculação moderada
+  forca_intenso: 6.0,  // musculação intensa / pesada
+  // Cardio
+  esteira:       8.0,
+  bike:          7.0,
+  eliptico:      5.0,
+  remo:          7.0,
+  escada:        9.0,
+  // Descanso (entre séries)
+  descanso:      1.5,
+};
+
+function getPerfil() {
+  try { return JSON.parse(localStorage.getItem(PERFIL_KEY) || '{}'); }
+  catch(e) { return {}; }
+}
+
+// Calcula calorias queimadas
+// Fórmula: kcal = MET × peso(kg) × tempo(h)
+function calcularCalorias(pesoKg, minTreino, minCardio, tipoCardio, numExercicios) {
+  if (!pesoKg || pesoKg <= 0) return null;
+  const h = minTreino / 60;
+
+  // Cardio
+  const metCardio = METS[tipoCardio] || METS.esteira;
+  const kcalCardio = metCardio * pesoKg * (minCardio / 60);
+
+  // Força: estima intensidade pelo número de exercícios e tempo
+  const minForca  = Math.max(0, minTreino - minCardio);
+  const metForca  = numExercicios >= 5 ? METS.forca_intenso : numExercicios >= 3 ? METS.forca_moderado : METS.forca_leve;
+  const kcalForca = metForca * pesoKg * (minForca / 60);
+
+  const total = Math.round(kcalCardio + kcalForca);
+  return {
+    total,
+    kcalCardio: Math.round(kcalCardio),
+    kcalForca:  Math.round(kcalForca),
+    metForca,
+    metCardio,
+  };
+}
+
+// Equivalência divertida das calorias
+function equivCalorias(kcal) {
+  if (kcal >= 500) return `Equivale a ${Math.round(kcal/500)} hambúrgueres! 🍔`;
+  if (kcal >= 300) return `Equivale a ${Math.round(kcal/150)} bananas! 🍌`;
+  if (kcal >= 200) return `Equivale a ${Math.round(kcal/100)} copos de suco! 🧃`;
+  if (kcal >= 100) return `Equivale a ${Math.round(kcal/52)} fatias de pão! 🍞`;
+  return `Continue assim! Cada caloria conta! 💪`;
+}
+// ⚠️ Chave restrita ao domínio gymos-app.web.app e à YouTube Data API v3
+const YT_API_KEY    = 'AIzaSyApswnHy0aWh1RWMJHCBjPOtt0swK73Lzo';
+
+let ytTipo = 'video'; // tipo de busca ativo: 'video' ou 'playlist'
+
+function initDeezer() {
+  renderYtSaved();
+  setupYtEvents();
+}
+
+let ytEventsSetup = false;
+function setupYtEvents() {
+  if (ytEventsSetup) return;
+  ytEventsSetup = true;
+
+  // Abas de tipo de busca
+  document.querySelectorAll('.yt-stab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.yt-stab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      ytTipo = tab.dataset.tipo;
+      const q = $('yt-busca').value.trim();
+      if (q) buscarYoutube(q);
+    });
   });
 
-  // Enter no input
-  $('deezer-url-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') $('btn-deezer-play').click();
+  // Buscar
+  $('btn-yt-buscar').addEventListener('click', () => {
+    const q = $('yt-busca').value.trim();
+    if (!q) { toast('Digite algo para buscar.', 'e'); return; }
+    buscarYoutube(q);
+  });
+  $('yt-busca').addEventListener('keydown', e => {
+    if (e.key === 'Enter') $('btn-yt-buscar').click();
+  });
+
+  // Tocar link direto
+  $('btn-yt-play').addEventListener('click', () => {
+    const url = $('yt-url-input').value.trim();
+    if (!url) { toast('Cole um link do YouTube.', 'e'); return; }
+    tocarYoutubeUrl(url, true);
+  });
+  $('yt-url-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') $('btn-yt-play').click();
   });
 
   // Playlists preset
-  document.querySelectorAll('.deezer-preset-card').forEach(card => {
-    card.querySelector('.deezer-preset-btn').addEventListener('click', () => {
-      const url = card.dataset.url;
-      tocarDeezer(url, false);
+  document.querySelectorAll('.yt-preset-card').forEach(card => {
+    card.querySelector('.yt-preset-btn').addEventListener('click', () => {
+      tocarYoutubeUrl(card.dataset.url, false);
     });
     card.addEventListener('click', e => {
-      if (e.target.classList.contains('deezer-preset-btn')) return;
-      const url = card.dataset.url;
-      tocarDeezer(url, false);
+      if (e.target.classList.contains('yt-preset-btn')) return;
+      tocarYoutubeUrl(card.dataset.url, false);
     });
   });
 }
 
-function deezerUrlToEmbed(url) {
-  // Converte URL pública do Deezer para URL de embed
-  // Ex: https://www.deezer.com/br/playlist/123 → https://widget.deezer.com/widget/dark/playlist/123
+async function buscarYoutube(q) {
+  const results = $('yt-search-results');
+  results.classList.remove('hidden');
+  results.innerHTML = '<div class="yt-loading">🔍 Buscando...</div>';
+
+  const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=12&type='
+    + encodeURIComponent(ytTipo) + '&q=' + encodeURIComponent(q) + '&key=' + YT_API_KEY;
+
   try {
-    const u = new URL(url);
-    // Pega o path: /br/playlist/123 ou /playlist/123
-    const parts = u.pathname.split('/').filter(Boolean);
-    // Remove prefixo de idioma (br, en, etc.) se existir
-    let type, id;
-    if (parts.length >= 3 && parts[0].length === 2) {
-      type = parts[1]; id = parts[2];
-    } else if (parts.length >= 2) {
-      type = parts[0]; id = parts[1];
-    } else {
-      return null;
+    const controller = new AbortController();
+    const timeoutId   = setTimeout(() => controller.abort(), 10000);
+    const resp = await fetch(url, { signal: controller.signal });
+    clearTimeout(timeoutId);
+    const dados = await resp.json();
+
+    if (dados.error) {
+      console.error('YouTube API erro:', dados.error);
+      results.innerHTML = '<div class="yt-no-results">❌ Erro na busca: ' + (dados.error.message || 'desconhecido') + '</div>';
+      return;
     }
-    // Tipos suportados: playlist, album, track, artist, radio
-    const tipos = ['playlist','album','track','artist','radio','podcast','episode'];
-    if (!tipos.includes(type)) return null;
-    return `https://widget.deezer.com/widget/dark/${type}/${id}`;
+
+    if (!dados.items || !dados.items.length) {
+      results.innerHTML = '<div class="yt-no-results">😕 Nenhum resultado encontrado para "' + q + '".</div>';
+      return;
+    }
+
+    renderResultadosYt(dados.items, ytTipo, results);
   } catch(e) {
-    return null;
+    console.error('YouTube busca erro:', e);
+    results.innerHTML = '<div class="yt-no-results">❌ Não foi possível buscar agora. Tente colar o link direto abaixo.</div>';
   }
 }
 
-function tocarDeezer(url, salvar) {
-  const embedUrl = deezerUrlToEmbed(url);
-  if (!embedUrl) {
-    toast('Link inválido. Use um link do deezer.com', 'e');
-    return;
-  }
+function renderResultadosYt(items, tipo, container) {
+  container.innerHTML = '';
+  items.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'yt-result-card';
 
-  const container = $('deezer-iframe-container');
-  const wrap      = $('deezer-player-wrap');
+    const cover = item.snippet.thumbnails?.default?.url || '';
+    const title = item.snippet.title;
+    const sub   = item.snippet.channelTitle || '';
 
-  // Cria o iframe do widget Deezer
-  container.innerHTML = `<iframe
-    title="Deezer Player"
-    src="${embedUrl}"
-    width="100%"
-    height="300"
-    frameborder="0"
-    allowtransparency="true"
-    allow="encrypted-media; autoplay; clipboard-write"
-    style="border-radius:12px"
-  ></iframe>`;
+    let embedUrl, vidId, playlistId;
+    if (tipo === 'video') {
+      vidId    = item.id.videoId;
+      embedUrl = 'https://www.youtube.com/embed/' + vidId + '?autoplay=1&rel=0&modestbranding=1';
+    } else {
+      playlistId = item.id.playlistId;
+      embedUrl   = 'https://www.youtube.com/embed/videoseries?list=' + playlistId + '&autoplay=1&rel=0&modestbranding=1';
+    }
 
+    card.innerHTML =
+      '<img class="yt-result-cover" src="' + cover + '" alt="" onerror="this.style.display=&quot;none&quot;">' +
+      '<div class="yt-result-info">' +
+        '<div class="yt-result-title">' + title + '</div>' +
+        '<div class="yt-result-sub">' + sub + '</div>' +
+      '</div>' +
+      '<button class="yt-result-play" title="Tocar">▶</button>';
+
+    const tocar = () => tocarYoutubeEmbed(embedUrl, title);
+    card.querySelector('.yt-result-play').addEventListener('click', tocar);
+    card.addEventListener('click', e => {
+      if (e.target.classList.contains('yt-result-play')) return;
+      tocar();
+    });
+
+    container.appendChild(card);
+  });
+}
+
+function tocarYoutubeEmbed(embedUrl, titulo) {
+  const container  = $('yt-iframe-container');
+  const wrap       = $('yt-player-wrap');
+  const nowPlaying = $('yt-now-playing');
+
+  // Extrai URL original para o botão "Abrir no YouTube"
+  let ytUrl = embedUrl
+    .replace('https://www.youtube.com/embed/videoseries?list=', 'https://www.youtube.com/playlist?list=')
+    .replace(/https:\/\/www\.youtube\.com\/embed\/([^?]+)(\?.*)/, 'https://www.youtube.com/watch?v=$1');
+  // Remove parâmetros extras e mantém só o essencial
+  ytUrl = ytUrl.split('&autoplay')[0].split('&rel')[0];
+
+  container.innerHTML =
+    '<iframe src="' + embedUrl + '" width="100%" height="220" frameborder="0" ' +
+    'allow="autoplay; encrypted-media; clipboard-write" allowfullscreen ' +
+    'style="border-radius:12px 12px 0 0;display:block"></iframe>' +
+    '<div class="yt-player-actions">' +
+      '<span class="yt-now-label">' + (titulo ? '🎵 ' + titulo : '🎵 Tocando') + '</span>' +
+      '<a href="' + ytUrl + '" target="_blank" class="btn-yt-abrir">Abrir no YouTube ↗</a>' +
+    '</div>';
+
+  nowPlaying.style.display = 'none'; // esconde o antigo
   wrap.classList.remove('hidden');
   wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  toast('🎵 Player carregado!');
+  toast('🎵 Tocando!');
+}
 
-  // Salva nos favoritos se veio do input manual
+// Extrai ID de vídeo ou playlist de uma URL do YouTube
+function ytUrlInfo(url) {
+  try {
+    const u = new URL(url);
+    let host = u.hostname.replace('www.', '').replace('m.', '');
+
+    if (host === 'youtu.be') {
+      const id = u.pathname.slice(1);
+      if (id) return { type: 'video', id };
+    }
+
+    if (host === 'youtube.com' || host === 'music.youtube.com') {
+      const listId = u.searchParams.get('list');
+      const vId    = u.searchParams.get('v');
+
+      if (u.pathname === '/playlist' && listId) return { type: 'playlist', id: listId };
+      if (vId) return { type: 'video', id: vId, listId: listId || null };
+      if (u.pathname.startsWith('/shorts/')) {
+        const id = u.pathname.split('/')[2];
+        if (id) return { type: 'video', id };
+      }
+    }
+    return null;
+  } catch(e) { return null; }
+}
+
+function tocarYoutubeUrl(url, salvar) {
+  const info = ytUrlInfo(url);
+  if (!info) { toast('Link do YouTube inválido.', 'e'); return; }
+
+  let embedUrl;
+  if (info.type === 'playlist') {
+    embedUrl = 'https://www.youtube.com/embed/videoseries?list=' + info.id + '&autoplay=1&rel=0&modestbranding=1';
+  } else {
+    embedUrl = 'https://www.youtube.com/embed/' + info.id + '?autoplay=1&rel=0&modestbranding=1';
+    if (info.listId) embedUrl += '&list=' + info.listId;
+  }
+
+  tocarYoutubeEmbed(embedUrl, null);
+
   if (salvar && url) {
-    salvarDeezerPlaylist(url);
-    $('deezer-url-input').value = '';
+    salvarYoutubeLink(url, info.type);
+    $('yt-url-input').value = '';
   }
 }
 
-function salvarDeezerPlaylist(url) {
+function salvarYoutubeLink(url, type) {
   try {
-    const saved = JSON.parse(localStorage.getItem(DEEZER_SAVED_KEY) || '[]');
-    if (saved.find(s => s.url === url)) return; // já existe
-    const u     = new URL(url);
-    const parts = u.pathname.split('/').filter(Boolean);
-    let type = parts.length >= 3 ? parts[1] : parts[0];
-    const icons = { playlist:'🎵', album:'💿', track:'🎵', artist:'🎤', radio:'📻', podcast:'🎙️' };
-    saved.unshift({ url, type, icon: icons[type] || '🎵', nome: type + ' salvo', data: new Date().toLocaleDateString('pt-BR') });
-    if (saved.length > 20) saved.pop(); // máximo 20
-    localStorage.setItem(DEEZER_SAVED_KEY, JSON.stringify(saved));
-    renderDeezerSaved();
+    const saved = JSON.parse(localStorage.getItem(YT_SAVED_KEY) || '[]');
+    if (saved.find(s => s.url === url)) return;
+    const icons = { video: '🎵', playlist: '📋' };
+    saved.unshift({ url, type, icon: icons[type] || '🎵', data: new Date().toLocaleDateString('pt-BR') });
+    if (saved.length > 20) saved.pop();
+    localStorage.setItem(YT_SAVED_KEY, JSON.stringify(saved));
+    renderYtSaved();
+    toast('⭐ Salvo nos favoritos!');
   } catch(e) { console.error(e); }
 }
 
-function renderDeezerSaved() {
-  const list = $('deezer-saved-list'); if (!list) return;
-  const saved = JSON.parse(localStorage.getItem(DEEZER_SAVED_KEY) || '[]');
+function renderYtSaved() {
+  const list = $('yt-saved-list'); if (!list) return;
+  const saved = JSON.parse(localStorage.getItem(YT_SAVED_KEY) || '[]');
   list.innerHTML = '';
-
   if (!saved.length) {
-    list.innerHTML = `<div class="deezer-empty-saved"><span>🎵</span><p>Nenhuma playlist salva ainda.<br/>Cole um link e toque para salvar.</p></div>`;
+    list.innerHTML = '<div class="yt-empty-saved"><span>🎵</span><p>Nenhum link salvo ainda.<br/>Cole um link e toque para salvar.</p></div>';
     return;
   }
-
   saved.forEach((item, i) => {
     const card = document.createElement('div');
-    card.className = 'deezer-saved-card';
-    card.innerHTML = `
-      <span class="deezer-saved-icon">${item.icon}</span>
-      <div class="deezer-saved-info">
-        <div class="deezer-saved-type">${item.type}</div>
-        <div class="deezer-saved-url">${item.url.replace('https://www.deezer.com/br/','').replace('https://www.deezer.com/','')}</div>
-      </div>
-      <div class="deezer-saved-btns">
-        <button class="deezer-saved-play" title="Tocar">▶</button>
-        <button class="deezer-saved-del"  title="Remover">✕</button>
-      </div>`;
-    card.querySelector('.deezer-saved-play').addEventListener('click', () => tocarDeezer(item.url, false));
-    card.querySelector('.deezer-saved-del').addEventListener('click', () => {
-      const all = JSON.parse(localStorage.getItem(DEEZER_SAVED_KEY) || '[]');
+    card.className = 'yt-saved-card';
+    const label = item.type === 'playlist' ? 'playlist' : 'vídeo';
+    card.innerHTML =
+      '<span class="yt-saved-icon">' + item.icon + '</span>' +
+      '<div class="yt-saved-info">' +
+        '<div class="yt-saved-type">' + label + '</div>' +
+        '<div class="yt-saved-url">' + item.url.replace('https://www.youtube.com/', '').replace('https://youtu.be/', '') + '</div>' +
+      '</div>' +
+      '<div class="yt-saved-btns">' +
+        '<button class="yt-saved-play" title="Tocar">▶</button>' +
+        '<button class="yt-saved-del" title="Remover">✕</button>' +
+      '</div>';
+    card.querySelector('.yt-saved-play').addEventListener('click', () => tocarYoutubeUrl(item.url, false));
+    card.querySelector('.yt-saved-del').addEventListener('click', () => {
+      const all = JSON.parse(localStorage.getItem(YT_SAVED_KEY) || '[]');
       all.splice(i, 1);
-      localStorage.setItem(DEEZER_SAVED_KEY, JSON.stringify(all));
-      renderDeezerSaved();
+      localStorage.setItem(YT_SAVED_KEY, JSON.stringify(all));
+      renderYtSaved();
       toast('Removido.', 'i');
     });
     card.addEventListener('click', e => {
-      if (e.target.classList.contains('deezer-saved-play') || e.target.classList.contains('deezer-saved-del')) return;
-      tocarDeezer(item.url, false);
+      if (e.target.classList.contains('yt-saved-play') || e.target.classList.contains('yt-saved-del')) return;
+      tocarYoutubeUrl(item.url, false);
     });
     list.appendChild(card);
   });
+}
+
+// ── STATS DO PERFIL ──────────────────────────────────────────
+async function carregarStatsPerfil() {
+  try {
+    const snap = await getDocs(query(collection(db,'historico_treinos'),where('usuario_id','==',S.user.uid)));
+    const docs = snap.docs.map(d => d.data()).filter(d => d.tipo_treino !== '🚪 Check-out');
+    const totalKcal  = docs.reduce((a, d) => a + (d.kcal || 0), 0);
+    const totalMin   = docs.reduce((a, d) => a + (d.duracao_minutos || 0), 0);
+    const h = Math.floor(totalMin / 60), m = totalMin % 60;
+    const el1 = $('p-kcal');  if (el1) el1.textContent = totalKcal > 0 ? totalKcal.toLocaleString('pt-BR') : '—';
+    const el2 = $('p-tempo'); if (el2) el2.textContent = totalMin > 0 ? (h > 0 ? h + 'h ' + m + 'min' : m + 'min') : '—';
+  } catch(e) { console.error(e); }
 }
 
 // ── BOTTOM NAV ───────────────────────────────────────────────
@@ -1343,6 +1895,6 @@ $$('.ni').forEach(btn => {
     else if (tab === 'aparelhos') { show('ap');      showL(); await carregaAps();   hideL(); }
     else if (tab === 'relatorio') { show('rel');     showL(); await carregaRel();   hideL(); }
     else if (tab === 'musica')    { show('musica');  initDeezer(); }
-    else if (tab === 'perfil')    { show('perfil'); }
+    else if (tab === 'perfil')    { show('perfil'); carregarPerfil(); carregarStatsPerfil(); }
   });
 });

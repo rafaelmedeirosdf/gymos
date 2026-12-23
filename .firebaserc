@@ -1,1 +1,15 @@
-{ "projects": { "default": "gymos-app" } }
+{
+  "projects": {
+    "default": "gymos-app"
+  },
+  "targets": {
+    "gymos-app": {
+      "hosting": {
+        "gymos-app": [
+          "gymos-app"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
