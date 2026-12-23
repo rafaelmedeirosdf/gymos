@@ -96,13 +96,66 @@
 <section id="s-musica" class="screen hidden">
   <header class="ahd">
     <h2 class="atit">🎵 Música</h2>
-    <div class="yt-badge">YouTube</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="deezer-badge">Deezer</div>
+      <div class="yt-badge">YouTube</div>
+    </div>
   </header>
 
   <!-- Player atual -->
   <div id="yt-player-wrap" class="yt-player-wrap hidden">
     <div id="yt-iframe-container" class="yt-iframe-container"></div>
     <div id="yt-now-playing" class="yt-now-playing"></div>
+  </div>
+
+  <!-- Player Deezer -->
+  <div id="dz-player-wrap" class="dz-player-wrap hidden">
+    <div id="dz-iframe-container"></div>
+  </div>
+
+  <!-- Deezer: playlists oficiais, sempre atualizadas -->
+  <div class="deezer-section-title">🎵 No Deezer, sempre atualizado</div>
+  <div class="deezer-search-wrap">
+    <input id="dz-url-input" type="url"
+      placeholder="Cole link do Deezer (playlist, álbum, faixa...)"
+      class="srch"/>
+    <button id="btn-dz-play" class="btn-deezer-play">▶ Tocar</button>
+  </div>
+  <div class="deezer-presets">
+    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="2153050122">
+      <div class="deezer-preset-cover">💪</div>
+      <div class="deezer-preset-info"><div class="deezer-preset-name">Workout Hits</div><div class="deezer-preset-sub">Músicas para malhar</div></div>
+      <button class="deezer-preset-btn">▶</button>
+    </div>
+    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="1924357302">
+      <div class="deezer-preset-cover">🏋️</div>
+      <div class="deezer-preset-info"><div class="deezer-preset-name">Hard Gym</div><div class="deezer-preset-sub">Rock & Metal pesado</div></div>
+      <button class="deezer-preset-btn">▶</button>
+    </div>
+    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="1358731495">
+      <div class="deezer-preset-cover">🏃</div>
+      <div class="deezer-preset-info"><div class="deezer-preset-name">Cardio Run</div><div class="deezer-preset-sub">Batidas aceleradas</div></div>
+      <button class="deezer-preset-btn">▶</button>
+    </div>
+    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="1719648481">
+      <div class="deezer-preset-cover">🎧</div>
+      <div class="deezer-preset-info"><div class="deezer-preset-name">Hip Hop Gym</div><div class="deezer-preset-sub">Rap & Trap forte</div></div>
+      <button class="deezer-preset-btn">▶</button>
+    </div>
+    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="1936903262">
+      <div class="deezer-preset-cover">⚡</div>
+      <div class="deezer-preset-info"><div class="deezer-preset-name">Electronic Power</div><div class="deezer-preset-sub">EDM & Eletrônico</div></div>
+      <button class="deezer-preset-btn">▶</button>
+    </div>
+    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="1379281715">
+      <div class="deezer-preset-cover">🧘</div>
+      <div class="deezer-preset-info"><div class="deezer-preset-name">Pós-Treino Relax</div><div class="deezer-preset-sub">Descanso e recuperação</div></div>
+      <button class="deezer-preset-btn">▶</button>
+    </div>
+  </div>
+  <div class="deezer-tip">
+    <span>💡</span>
+    <p>Estas playlists são oficiais da Deezer e a própria Deezer troca as músicas por lançamentos atuais. O player do Deezer toca trechos de 30 segundos; para ouvir completo, abra a playlist no app do Deezer.</p>
   </div>
 
   <!-- Busca de músicas/playlists -->

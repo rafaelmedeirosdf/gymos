@@ -1045,3 +1045,14 @@ iframe, video { max-width: 100%; }
   .lg-wrap { gap: 16px; padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
   .lg-h1 { font-size: 40px; }
 }
+
+/* Player Deezer (ligação com o Deezer, 23/12/2026) */
+.dz-player-wrap {
+  background: var(--sur2);
+  border: 1px solid var(--bor2);
+  border-radius: var(--rl);
+  overflow: hidden;
+  margin-bottom: 16px;
+  animation: sIn .3s var(--ease);
+}
+.dz-player-wrap iframe { display: block; width: 100%; border: none; }
