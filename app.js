@@ -1653,8 +1653,24 @@ function setupDzEvents() {
   });
 }
 
+function pararYoutube() {
+  if (window._ytTimer) { clearInterval(window._ytTimer); window._ytTimer = null; }
+  if (window._ytPlayer) { try { window._ytPlayer.destroy(); } catch (e) {} window._ytPlayer = null; }
+  const c = $('yt-iframe-container');
+  if (c) c.innerHTML = '';
+  const w = $('yt-player-wrap');
+  if (w) w.classList.add('hidden');
+}
+function pararDeezer() {
+  const c = $('dz-iframe-container');
+  if (c) c.innerHTML = '';
+  const w = $('dz-player-wrap');
+  if (w) w.classList.add('hidden');
+}
+
 function tocarDeezer(tipo, id) {
   if (!tipo || !id) return;
+  pararYoutube();
   const wrap = $('dz-player-wrap');
   const box = $('dz-iframe-container');
   wrap.classList.remove('hidden');
@@ -1803,30 +1819,112 @@ function renderResultadosYt(items, tipo, container) {
   });
 }
 
+function carregarYtApi(cb) {
+  if (window.YT && YT.Player) { cb(); return; }
+  const anterior = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = function () {
+    if (anterior) anterior();
+    cb();
+  };
+  if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(tag);
+  }
+}
+
+function fmtTempo(s) {
+  s = Math.max(0, Math.floor(s || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return m + ':' + (r < 10 ? '0' : '') + r;
+}
+
 function tocarYoutubeEmbed(embedUrl, titulo) {
+  pararDeezer();
+  pararYoutube();
   const container  = $('yt-iframe-container');
   const wrap       = $('yt-player-wrap');
   const nowPlaying = $('yt-now-playing');
 
-  // Extrai URL original para o botão "Abrir no YouTube"
   let ytUrl = embedUrl
     .replace('https://www.youtube.com/embed/videoseries?list=', 'https://www.youtube.com/playlist?list=')
     .replace(/https:\/\/www\.youtube\.com\/embed\/([^?]+)(\?.*)/, 'https://www.youtube.com/watch?v=$1');
-  // Remove parâmetros extras e mantém só o essencial
   ytUrl = ytUrl.split('&autoplay')[0].split('&rel')[0];
 
+  let videoId = null, listId = null;
+  const mList = embedUrl.match(/[?&]list=([^&]+)/);
+  const mVid = embedUrl.match(/\/embed\/([^?&/]+)/);
+  if (embedUrl.includes('videoseries') && mList) listId = mList[1];
+  else if (mVid) videoId = mVid[1];
+
   container.innerHTML =
-    '<iframe src="' + embedUrl + '" width="100%" height="220" frameborder="0" ' +
-    'allow="autoplay; encrypted-media; clipboard-write" allowfullscreen ' +
-    'style="border-radius:12px 12px 0 0;display:block"></iframe>' +
+    '<div id="yt-api-slot"></div>' +
+    '<div class="yt-controls">' +
+      '<button id="yt-btn-prev" class="yt-ctl-btn" title="Voltar">⏮</button>' +
+      '<button id="yt-btn-toggle" class="yt-ctl-btn yt-ctl-main" title="Pausar ou tocar">⏸</button>' +
+      '<button id="yt-btn-next" class="yt-ctl-btn" title="Avançar">⏭</button>' +
+      '<div class="yt-prog-wrap"><div class="yt-prog-track"><div id="yt-prog-fill" class="yt-prog-fill"></div></div>' +
+      '<span id="yt-tempo" class="yt-tempo">0:00 / 0:00</span></div>' +
+    '</div>' +
     '<div class="yt-player-actions">' +
       '<span class="yt-now-label">' + (titulo ? '🎵 ' + titulo : '🎵 Tocando') + '</span>' +
       '<a href="' + ytUrl + '" target="_blank" class="btn-yt-abrir">Abrir no YouTube ↗</a>' +
     '</div>';
 
-  nowPlaying.style.display = 'none'; // esconde o antigo
+  nowPlaying.style.display = 'none';
   wrap.classList.remove('hidden');
   wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  carregarYtApi(() => {
+    const slot = $('yt-api-slot');
+    if (!slot) return;
+    const opts = {
+      width: '100%',
+      height: '220',
+      playerVars: { autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1 },
+      events: {
+        onStateChange: e => {
+          const btn = $('yt-btn-toggle');
+          if (btn) btn.textContent = (e.data === YT.PlayerState.PLAYING) ? '⏸' : '▶';
+        }
+      }
+    };
+    if (listId) { opts.playerVars.listType = 'playlist'; opts.playerVars.list = listId; }
+    else if (videoId) { opts.videoId = videoId; }
+    window._ytPlayer = new YT.Player('yt-api-slot', opts);
+
+    const btnToggle = $('yt-btn-toggle');
+    if (btnToggle) btnToggle.addEventListener('click', () => {
+      const p = window._ytPlayer;
+      if (!p || !p.getPlayerState) return;
+      if (p.getPlayerState() === YT.PlayerState.PLAYING) p.pauseVideo();
+      else p.playVideo();
+    });
+    const btnNext = $('yt-btn-next');
+    if (btnNext) btnNext.addEventListener('click', () => {
+      const p = window._ytPlayer;
+      if (p && p.nextVideo) p.nextVideo();
+    });
+    const btnPrev = $('yt-btn-prev');
+    if (btnPrev) btnPrev.addEventListener('click', () => {
+      const p = window._ytPlayer;
+      if (p && p.previousVideo) p.previousVideo();
+    });
+
+    if (window._ytTimer) clearInterval(window._ytTimer);
+    window._ytTimer = setInterval(() => {
+      const p = window._ytPlayer;
+      if (!p || !p.getCurrentTime || !p.getDuration) return;
+      const atual = p.getCurrentTime() || 0;
+      const total = p.getDuration() || 0;
+      const fill = $('yt-prog-fill');
+      if (fill) fill.style.width = (total > 0 ? (atual / total * 100) : 0) + '%';
+      const tempo = $('yt-tempo');
+      if (tempo) tempo.textContent = fmtTempo(atual) + ' / ' + fmtTempo(total);
+    }, 500);
+  });
+
   toast('🎵 Tocando!');
 }
 

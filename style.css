@@ -1056,3 +1056,60 @@ iframe, video { max-width: 100%; }
   animation: sIn .3s var(--ease);
 }
 .dz-player-wrap iframe { display: block; width: 100%; border: none; }
+
+/* Controles do player do YouTube (23/12/2026) */
+.yt-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--sur2);
+  border-top: 1px solid var(--bor);
+}
+.yt-ctl-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--bor2);
+  background: var(--sur3);
+  color: var(--txt);
+  font-size: 17px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.yt-ctl-main {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+  font-size: 19px;
+}
+.yt-prog-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.yt-prog-track {
+  flex: 1;
+  height: 6px;
+  background: var(--sur3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.yt-prog-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--red);
+  border-radius: 3px;
+  transition: width .4s linear;
+}
+.yt-tempo {
+  font-size: 12px;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
