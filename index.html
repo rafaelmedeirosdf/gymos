@@ -97,7 +97,6 @@
   <header class="ahd">
     <h2 class="atit">🎵 Música</h2>
     <div style="display:flex;gap:8px;align-items:center">
-      <div class="deezer-badge">Deezer</div>
       <div class="yt-badge">YouTube</div>
     </div>
   </header>
@@ -108,135 +107,10 @@
     <div id="yt-now-playing" class="yt-now-playing"></div>
   </div>
 
-  <!-- Player Deezer -->
-  <div id="dz-player-wrap" class="dz-player-wrap hidden">
-    <div id="dz-iframe-container"></div>
-  </div>
-
-  <!-- Deezer: playlists oficiais, sempre atualizadas -->
-  <div class="deezer-section-title">🎵 No Deezer, sempre atualizado</div>
-  <div class="deezer-search-wrap">
-    <input id="dz-url-input" type="url"
-      placeholder="Cole link do Deezer (playlist, álbum, faixa...)"
-      class="srch"/>
-    <button id="btn-dz-play" class="btn-deezer-play">▶ Tocar</button>
-  </div>
-  <div class="deezer-presets">
-    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="2153050122">
-      <div class="deezer-preset-cover">💪</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Workout Hits</div><div class="deezer-preset-sub">Músicas para malhar</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="1924357302">
-      <div class="deezer-preset-cover">🏋️</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Hard Gym</div><div class="deezer-preset-sub">Rock & Metal pesado</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="1358731495">
-      <div class="deezer-preset-cover">🏃</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Cardio Run</div><div class="deezer-preset-sub">Batidas aceleradas</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="1719648481">
-      <div class="deezer-preset-cover">🎧</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Hip Hop Gym</div><div class="deezer-preset-sub">Rap & Trap forte</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="1936903262">
-      <div class="deezer-preset-cover">⚡</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Electronic Power</div><div class="deezer-preset-sub">EDM & Eletrônico</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="1379281715">
-      <div class="deezer-preset-cover">🧘</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Pós-Treino Relax</div><div class="deezer-preset-sub">Descanso e recuperação</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-  </div>
-  <div class="deezer-tip">
-    <span>💡</span>
-    <p>Estas playlists são oficiais da Deezer e a própria Deezer troca as músicas por lançamentos atuais. O player do Deezer toca trechos de 30 segundos; para ouvir completo, abra a playlist no app do Deezer.</p>
-  </div>
-
-  <!-- Meus favoritos do Deezer (lidos da conta do Rafael em 23/12/2026) -->
-  <div class="deezer-section-title" style="margin-top:20px">⭐ Meus favoritos do Deezer</div>
-  <div class="deezer-presets">
-    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="13461307563">
-      <div class="deezer-preset-cover">🎧</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Funk anos 90</div><div class="deezer-preset-sub">Sua playlist, 39 músicas</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="5471414582">
-      <div class="deezer-preset-cover">🕺</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Funk Anos 90</div><div class="deezer-preset-sub">Deezer Brasil, 30 músicas</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="playlist" data-dz-id="2553145308">
-      <div class="deezer-preset-cover">🎶</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Nativus</div><div class="deezer-preset-sub">De Thiago Azevedo, 68 músicas</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="album" data-dz-id="161513">
-      <div class="deezer-preset-cover">💿</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Welcome to Jamrock</div><div class="deezer-preset-sub">Álbum, Damian Marley</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="album" data-dz-id="229780">
-      <div class="deezer-preset-cover">💿</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Halfway Tree</div><div class="deezer-preset-sub">Álbum, Damian Marley</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="album" data-dz-id="47131362">
-      <div class="deezer-preset-cover">💿</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">The Miseducation of Lauryn Hill</div><div class="deezer-preset-sub">Álbum, Lauryn Hill</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="album" data-dz-id="434086497">
-      <div class="deezer-preset-cover">💿</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Tá OK</div><div class="deezer-preset-sub">Álbum, DENNIS e MC Kevin o Chris</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="album" data-dz-id="56297052">
-      <div class="deezer-preset-cover">💿</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Envolvimento</div><div class="deezer-preset-sub">Álbum, MC Loma e As Gêmeas Lacração</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="album" data-dz-id="938537651">
-      <div class="deezer-preset-cover">💿</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Summer Funkhall Hits</div><div class="deezer-preset-sub">Álbum, Klap</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="album" data-dz-id="15444364">
-      <div class="deezer-preset-cover">💿</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Swalla</div><div class="deezer-preset-sub">Álbum, Jason Derulo</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="album" data-dz-id="41249621">
-      <div class="deezer-preset-cover">💿</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Swalla (After Dark Remix)</div><div class="deezer-preset-sub">Álbum, Jason Derulo</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="album" data-dz-id="829131681">
-      <div class="deezer-preset-cover">💿</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Adoração, 124 Harpa Cristã</div><div class="deezer-preset-sub">Álbum, Crente Que Canta</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="album" data-dz-id="40262421">
-      <div class="deezer-preset-cover">💿</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Meu Lugar</div><div class="deezer-preset-sub">Álbum, Leif Bessa</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-    <div class="deezer-preset-card" data-dz-type="album" data-dz-id="12342626">
-      <div class="deezer-preset-cover">💿</div>
-      <div class="deezer-preset-info"><div class="deezer-preset-name">Hoje É Meu Dia</div><div class="deezer-preset-sub">Álbum, Larissa Manoela</div></div>
-      <button class="deezer-preset-btn">▶</button>
-    </div>
-  </div>
-
   <!-- Busca de músicas/playlists -->
-  <!-- Do Deezer para o YouTube: biblioteca do Rafael convertida (24/12/2026) -->
-  <div class="deezer-section-title" style="margin-top:20px">▶️ Do Deezer para o YouTube</div>
-  <p class="dz-yt-explica">Suas playlists, favoritos e álbuns do Deezer tocando inteiros pelo YouTube, com pausar e avançar.</p>
+  <!-- Minhas playlists: biblioteca convertida para o YouTube (24/12/2026) -->
+  <div class="deezer-section-title" style="margin-top:20px">🎵 Minhas playlists</div>
+  <p class="dz-yt-explica">Suas playlists, favoritos, álbuns e artistas, tocando inteiros pelo YouTube, com pausar e avançar.</p>
   <div class="deezer-presets" id="dz-yt-sets"></div>
 
   <div class="yt-search-box">

@@ -1625,34 +1625,10 @@ let ytTipo = 'video'; // tipo de busca ativo: 'video' ou 'playlist'
 function initDeezer() {
   renderYtSaved();
   setupYtEvents();
-  setupDzEvents();
   renderDzYtSets();
 }
 
-/* ═══ DEEZER ═══ */
 let dzEventsSetup = false;
-function setupDzEvents() {
-  if (dzEventsSetup) return;
-  dzEventsSetup = true;
-
-  const btn = $('btn-dz-play');
-  if (btn) {
-    btn.addEventListener('click', () => {
-      const url = $('dz-url-input').value.trim();
-      if (!url) { toast('Cole um link do Deezer.', 'e'); return; }
-      tocarDeezerUrl(url);
-    });
-    $('dz-url-input').addEventListener('keydown', e => {
-      if (e.key === 'Enter') btn.click();
-    });
-  }
-
-  document.querySelectorAll('.deezer-preset-card').forEach(card => {
-    card.addEventListener('click', () => {
-      tocarDeezer(card.dataset.dzType, card.dataset.dzId);
-    });
-  });
-}
 
 function pararYoutube() {
   if (window._ytTimer) { clearInterval(window._ytTimer); window._ytTimer = null; }
@@ -1662,44 +1638,8 @@ function pararYoutube() {
   const w = $('yt-player-wrap');
   if (w) w.classList.add('hidden');
 }
-function pararDeezer() {
-  const c = $('dz-iframe-container');
-  if (c) c.innerHTML = '';
-  const w = $('dz-player-wrap');
-  if (w) w.classList.add('hidden');
-}
 
-function tocarDeezer(tipo, id) {
-  if (!tipo || !id) return;
-  pararYoutube();
-  const wrap = $('dz-player-wrap');
-  const box = $('dz-iframe-container');
-  wrap.classList.remove('hidden');
-  box.innerHTML = '<iframe title="Player Deezer" src="https://widget.deezer.com/widget/dark/'
-    + encodeURIComponent(tipo) + '/' + encodeURIComponent(id)
-    + '?tracklist=true" width="100%" height="300" frameborder="0" allowtransparency="true" allow="encrypted-media; clipboard-write"></iframe>';
-  wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
 
-function tocarDeezerUrl(url) {
-  let partes;
-  try {
-    const u = new URL(url);
-    if (!u.hostname.includes('deezer.com')) { toast('Link do Deezer inválido.', 'e'); return; }
-    partes = u.pathname.split('/').filter(Boolean);
-  } catch (e) { toast('Link do Deezer inválido.', 'e'); return; }
-  // pula o idioma, ex.: /br/playlist/123
-  if (partes.length && partes[0].length <= 5 && isNaN(partes[0])) {
-    if (['playlist', 'album', 'track', 'artist'].includes(partes[1] || '')) partes.shift();
-  }
-  const tipo = partes[0];
-  const id = partes[1];
-  if (!['playlist', 'album', 'track', 'artist'].includes(tipo) || !id || isNaN(id)) {
-    toast('Não reconheci esse link do Deezer. Use o link completo da playlist, álbum ou faixa.', 'e');
-    return;
-  }
-  tocarDeezer(tipo, id);
-}
 
 let ytEventsSetup = false;
 function setupYtEvents() {
@@ -1842,7 +1782,6 @@ function fmtTempo(s) {
 }
 
 function tocarYoutubeEmbed(embedUrl, titulo) {
-  pararDeezer();
   pararYoutube();
   const container  = $('yt-iframe-container');
   const wrap       = $('yt-player-wrap');
@@ -2078,7 +2017,6 @@ function renderDzYtSets() {
 
 function tocarFilaYoutube(ids, titulo) {
   if (!ids || !ids.length) return;
-  pararDeezer();
   pararYoutube();
   const container  = $('yt-iframe-container');
   const wrap       = $('yt-player-wrap');
