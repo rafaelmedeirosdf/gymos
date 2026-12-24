@@ -1626,6 +1626,7 @@ function initDeezer() {
   renderYtSaved();
   setupYtEvents();
   setupDzEvents();
+  renderDzYtSets();
 }
 
 /* ═══ DEEZER ═══ */
@@ -2053,3 +2054,102 @@ $$('.ni').forEach(btn => {
     else if (tab === 'perfil')    { show('perfil'); carregarPerfil(); carregarStatsPerfil(); }
   });
 });
+
+// ── Do Deezer para o YouTube: filas da biblioteca convertida ──
+function renderDzYtSets() {
+  const wrap = $('dz-yt-sets');
+  if (!wrap || !window.DEEZER_YT) return;
+  wrap.innerHTML = '';
+  window.DEEZER_YT.forEach(set => {
+    const card = document.createElement('div');
+    card.className = 'deezer-preset-card';
+    card.innerHTML =
+      '<div class="deezer-preset-cover">▶️</div>' +
+      '<div class="deezer-preset-info"><div class="deezer-preset-name"></div>' +
+      '<div class="deezer-preset-sub">' + set.faixas.length + ' músicas no YouTube</div></div>' +
+      '<button class="deezer-preset-btn">▶</button>';
+    card.querySelector('.deezer-preset-name').textContent = set.nome;
+    card.addEventListener('click', () => {
+      tocarFilaYoutube(set.faixas.map(f => f.id), set.nome);
+    });
+    wrap.appendChild(card);
+  });
+}
+
+function tocarFilaYoutube(ids, titulo) {
+  if (!ids || !ids.length) return;
+  pararDeezer();
+  pararYoutube();
+  const container  = $('yt-iframe-container');
+  const wrap       = $('yt-player-wrap');
+  const nowPlaying = $('yt-now-playing');
+  const ytUrl = 'https://www.youtube.com/watch?v=' + ids[0];
+
+  container.innerHTML =
+    '<div id="yt-api-slot"></div>' +
+    '<div class="yt-controls">' +
+      '<button id="yt-btn-prev" class="yt-ctl-btn" title="Voltar">⏮</button>' +
+      '<button id="yt-btn-toggle" class="yt-ctl-btn yt-ctl-main" title="Pausar ou tocar">⏸</button>' +
+      '<button id="yt-btn-next" class="yt-ctl-btn" title="Avançar">⏭</button>' +
+      '<div class="yt-prog-wrap"><div class="yt-prog-track"><div id="yt-prog-fill" class="yt-prog-fill"></div></div>' +
+      '<span id="yt-tempo" class="yt-tempo">0:00 / 0:00</span></div>' +
+    '</div>' +
+    '<div class="yt-player-actions">' +
+      '<span class="yt-now-label">🎵 ' + titulo + ' (' + ids.length + ' músicas)</span>' +
+      '<a href="' + ytUrl + '" target="_blank" class="btn-yt-abrir">Abrir no YouTube ↗</a>' +
+    '</div>';
+
+  nowPlaying.style.display = 'none';
+  wrap.classList.remove('hidden');
+  wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  carregarYtApi(() => {
+    const slot = $('yt-api-slot');
+    if (!slot) return;
+    window._ytPlayer = new YT.Player('yt-api-slot', {
+      width: '100%',
+      height: '220',
+      videoId: ids[0],
+      playerVars: { autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1 },
+      events: {
+        onReady: e => { e.target.loadPlaylist(ids); },
+        onStateChange: e => {
+          const btn = $('yt-btn-toggle');
+          if (btn) btn.textContent = (e.data === YT.PlayerState.PLAYING) ? '⏸' : '▶';
+        }
+      }
+    });
+
+    const btnToggle = $('yt-btn-toggle');
+    if (btnToggle) btnToggle.addEventListener('click', () => {
+      const p = window._ytPlayer;
+      if (!p || !p.getPlayerState) return;
+      if (p.getPlayerState() === YT.PlayerState.PLAYING) p.pauseVideo();
+      else p.playVideo();
+    });
+    const btnNext = $('yt-btn-next');
+    if (btnNext) btnNext.addEventListener('click', () => {
+      const p = window._ytPlayer;
+      if (p && p.nextVideo) p.nextVideo();
+    });
+    const btnPrev = $('yt-btn-prev');
+    if (btnPrev) btnPrev.addEventListener('click', () => {
+      const p = window._ytPlayer;
+      if (p && p.previousVideo) p.previousVideo();
+    });
+
+    if (window._ytTimer) clearInterval(window._ytTimer);
+    window._ytTimer = setInterval(() => {
+      const p = window._ytPlayer;
+      if (!p || !p.getCurrentTime || !p.getDuration) return;
+      const atual = p.getCurrentTime() || 0;
+      const total = p.getDuration() || 0;
+      const fill = $('yt-prog-fill');
+      if (fill) fill.style.width = (total > 0 ? (atual / total * 100) : 0) + '%';
+      const tempo = $('yt-tempo');
+      if (tempo) tempo.textContent = fmtTempo(atual) + ' / ' + fmtTempo(total);
+    }, 500);
+  });
+
+  toast('🎵 Tocando!');
+}
