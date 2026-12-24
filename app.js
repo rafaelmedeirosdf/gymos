@@ -1827,7 +1827,13 @@ function tocarYoutubeEmbed(embedUrl, titulo) {
         onStateChange: e => {
           const btn = $('yt-btn-toggle');
           if (btn) btn.textContent = (e.data === YT.PlayerState.PLAYING) ? '⏸' : '▶';
-        }
+        },
+        onError: e => {
+          if ([2, 5, 100, 101, 150, 153].includes(e.data)) {
+            const p = window._ytPlayer;
+            if (p && p.nextVideo) { try { p.nextVideo(); } catch(_) {} }
+          }
+        },
       }
     };
     if (listId) { opts.playerVars.listType = 'playlist'; opts.playerVars.list = listId; }
@@ -2054,7 +2060,13 @@ function tocarFilaYoutube(ids, titulo) {
         onStateChange: e => {
           const btn = $('yt-btn-toggle');
           if (btn) btn.textContent = (e.data === YT.PlayerState.PLAYING) ? '⏸' : '▶';
-        }
+        },
+        onError: e => {
+          if ([2, 5, 100, 101, 150, 153].includes(e.data)) {
+            const p = window._ytPlayer;
+            if (p && p.nextVideo) { try { p.nextVideo(); } catch(_) {} }
+          }
+        },
       }
     });
 
